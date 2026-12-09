@@ -102,8 +102,18 @@ export default function DashboardTab({ onNavigate }) {
         setRecentApplications(combinedApps);
 
         // Set recent enquiries
+        // Website submissions store `name` / `whatsapp`; map them to the fields this view renders.
         setRecentEnquiries(
-          csArray.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          csArray
+            .map((enq) => ({
+              ...enq,
+              fullName:
+                enq.fullName ||
+                enq.name ||
+                `${enq.firstName || ''} ${enq.lastName || ''}`.trim(),
+              phoneNumber: enq.phoneNumber || enq.whatsapp,
+            }))
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
         );
       } catch (err) {
         console.error('Failed to fetch dashboard data', err);
