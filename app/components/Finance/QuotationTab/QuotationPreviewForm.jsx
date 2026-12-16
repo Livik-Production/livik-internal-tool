@@ -140,7 +140,7 @@ const QuotationPreviewForm = ({
         </div>
 
         <div className="w-full text-center mb-4">
-          <h2 className="text-xl font-bold font-serif tracking-wide text-[#111827]">Proforma Invoice</h2>
+          <h2 className="text-xl font-bold font-serif tracking-wide text-[#111827]">Quotation</h2>
         </div>
 
         <div
