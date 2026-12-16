@@ -123,7 +123,15 @@ const QuotationModal = ({
                 : initialData.customerId || initialData.customer.id,
             }
           : null;
-        const picked = clientToSelect || fallback;
+        // A duplicate is a new quotation, so it can't reuse an enquiry customer
+        // that is no longer active. Ask for the converted customer instead.
+        const isStaleDuplicate =
+          !initialData.id && initType === 'TEMPORARY' && !clientToSelect;
+        const picked = isStaleDuplicate ? null : clientToSelect || fallback;
+        if (isStaleDuplicate) {
+          setMode('COPIED');
+          setSearchTerm(initialData.customer?.name || '');
+        }
         setSelectedClient(
           picked ? { ...picked, quoteCustomerType: initType } : null
         );

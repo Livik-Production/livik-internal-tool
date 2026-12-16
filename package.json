@@ -73,7 +73,8 @@
     "prettier": "^3.8.1",
     "prisma": "^7.1.0",
     "puppeteer": "^25.2.1",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vitest": "^3.2.7"
   },
   "prisma": {
     "seed": "dotenv -e .env -- node prisma/seed.js"
