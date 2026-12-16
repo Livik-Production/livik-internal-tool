@@ -154,7 +154,7 @@ const QuotationTable = ({ onRefresh }) => {
   ];
 
   const [quotationFormat, setQuotationFormat] = useState({
-    prefix: 'QTN-',
+    prefix: 'PI-',
     nextNumber: '1001',
     padding: 4,
     suffix: '-2026',
@@ -173,7 +173,7 @@ const QuotationTable = ({ onRefresh }) => {
   }, []);
 
   const getNextQuotationNumber = () => {
-    const prefix = quotationFormat.prefix || 'QTN-';
+    const prefix = quotationFormat.prefix || 'PI-';
     const padding = quotationFormat.padding ?? 4;
     const suffix = quotationFormat.suffix || '';
 
@@ -428,7 +428,7 @@ const QuotationTable = ({ onRefresh }) => {
   if (isLoading) {
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 min-h-[400px] flex items-center justify-center">
-        <Loader label="Loading proforma invoices..." size="lg" fullScreen={false} />
+        <Loader label="Loading quotations..." size="lg" fullScreen={false} />
       </div>
     );
   }
@@ -638,7 +638,7 @@ const QuotationTable = ({ onRefresh }) => {
         }}
         title={
           <span className="mr-6 px-4 py-1.5 bg-gray-100 border border-gray-200 rounded-md text-md font-bold text-gray-800 shadow-sm uppercase">
-            PROFORMA INVOICE - {previewQuotationData?.quotationNumber}
+            QUOTATION - {previewQuotationData?.quotationNumber}
           </span>
         }
         widthClass="max-w-6xl text-lg"

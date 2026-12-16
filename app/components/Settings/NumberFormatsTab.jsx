@@ -23,7 +23,7 @@ export default function NumberFormatsTab() {
 
   // State for Quotation formats
   const [quotationConfig, setQuotationConfig] = useState({
-    prefix: 'QTN-',
+    prefix: 'PI-',
     nextNumber: '1001',
     padding: 4,
     suffix: '-2026',
@@ -418,7 +418,7 @@ export default function NumberFormatsTab() {
                     onChange={(e) =>
                       handleQuotationChange('prefix', e.target.value)
                     }
-                    placeholder="e.g. QTN-"
+                    placeholder="e.g. PI-"
                     className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-50/50 focus:border-blue-400 outline-none transition-all font-mono"
                   />
                 </div>
@@ -504,7 +504,7 @@ export default function NumberFormatsTab() {
                 type="button"
                 onClick={() => {
                   setQuotationConfig({
-                    prefix: 'QTN-',
+                    prefix: 'PI-',
                     nextNumber: '1001',
                     padding: 4,
                     suffix: '-2026',
