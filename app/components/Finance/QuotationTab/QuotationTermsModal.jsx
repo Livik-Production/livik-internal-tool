@@ -73,8 +73,11 @@ const QuotationTermsModal = ({
     date: initialData?.quotationDate || new Date().toISOString(),
     client: {
       name: selectedClient?.name,
+      address: selectedClient?.address || selectedClient?.address1,
       city: selectedClient?.city,
       state: selectedClient?.state,
+      pincode: selectedClient?.pincode,
+      gstnNumber: selectedClient?.gstnNumber,
     },
     subject,
     greeting,

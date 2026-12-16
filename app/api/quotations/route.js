@@ -36,7 +36,7 @@ export async function POST(req) {
     console.error('POST /api/quotations error:', error);
     return NextResponse.json(
       { error: error.message ?? 'Failed to create quotation' },
-      { status: 400 }
+      { status: error.status ?? 400 }
     );
   }
 }

@@ -5,6 +5,7 @@ import Button from '../../../components/Buttons/Button';
 import PrimaryButton from '../../../components/Buttons/PrimaryButton';
 import CustomModalForm from '../../../components/CustomModalForm';
 import { Phone, Mail, Hash, CreditCard, SquarePen, Globe } from 'lucide-react';
+import CustomAlertForm from '../../../components/CustomAlertForm';
 import { toast } from 'react-toastify';
 
 const CustomerFormModal = ({
@@ -42,6 +43,8 @@ const CustomerFormModal = ({
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [remarksCount, setRemarksCount] = useState(0);
+  const [showConvertConfirm, setShowConvertConfirm] = useState(false);
+  const isConvert = type === 'convert';
 
   // Initialize form when customer changes or modal opens
   useEffect(() => {
@@ -178,14 +181,33 @@ const CustomerFormModal = ({
       setErrors(newErrors);
       return;
     }
+    // Conversion is irreversible: ask for confirmation first
+    if (isConvert) {
+      setShowConvertConfirm(true);
+      return;
+    }
+    await submitForm();
+  };
 
+  const submitForm = async () => {
+    setShowConvertConfirm(false);
     setIsSubmitting(true);
-    const toastId = toast.loading(type === 'add' ? 'Adding customer...' : 'Updating customer...');
+    const toastId = toast.loading(
+      isConvert
+        ? 'Converting to customer...'
+        : type === 'add'
+          ? 'Adding customer...'
+          : 'Updating customer...'
+    );
 
     try {
-      const url =
-        type === 'add' ? '/api/customers' : `/api/customers/${formData.id}`;
-      const method = type === 'add' ? 'POST' : 'PUT';
+      // In convert mode `customer.id` is the enquiry customer's id
+      const url = isConvert
+        ? `/api/temporary-customers/${customer.id}/convert`
+        : type === 'add'
+          ? '/api/customers'
+          : `/api/customers/${formData.id}`;
+      const method = type === 'add' || isConvert ? 'POST' : 'PUT';
 
       const submitData = { ...formData };
       submitData.invoiceFromDay = submitData.invoiceFromDay ? parseInt(submitData.invoiceFromDay, 10) : null;
@@ -212,7 +234,11 @@ const CustomerFormModal = ({
       const savedCustomer = await res.json();
       
       toast.update(toastId, {
-        render: type === 'add' ? 'Customer added successfully!' : 'Customer updated successfully!',
+        render: isConvert
+          ? 'Enquiry customer converted to a customer successfully!'
+          : type === 'add'
+            ? 'Customer added successfully!'
+            : 'Customer updated successfully!',
         type: 'success',
         isLoading: false,
         autoClose: 3000,
@@ -276,7 +302,7 @@ const CustomerFormModal = ({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                {type === 'add' ? 'Saving...' : 'Updating...'}
+                {isConvert ? 'Converting...' : type === 'add' ? 'Saving...' : 'Updating...'}
               </>
             ) : (
               <>
@@ -293,7 +319,7 @@ const CustomerFormModal = ({
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                {type === 'add' ? 'Add Customer' : 'Update Changes'}
+                {isConvert ? 'Convert to Customer' : type === 'add' ? 'Add Customer' : 'Update Changes'}
               </>
             )}
           </PrimaryButton>
@@ -307,7 +333,9 @@ const CustomerFormModal = ({
       open={isOpen}
       onClose={handleClose}
       title={
-        type === 'add'
+        isConvert
+          ? 'Convert to Customer'
+          : type === 'add'
           ? 'Add New Customer'
           : type === 'edit'
             ? 'Edit Customer'
@@ -723,6 +751,17 @@ const CustomerFormModal = ({
           )}
         </form>
       </div>
+      <CustomAlertForm
+        isOpen={showConvertConfirm}
+        onClose={() => setShowConvertConfirm(false)}
+        onConfirm={submitForm}
+        title="Convert to Customer"
+        message={`Create "${formData.name}" in the Customers master and mark the enquiry customer as Converted? A enquiry customer can only be converted once. Existing quotations are not changed.`}
+        type="info"
+        confirmText="Yes, Convert"
+        cancelText="Review Again"
+        isSubmitting={isSubmitting}
+      />
     </CustomModalForm>
   );
 };

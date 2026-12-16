@@ -9,6 +9,7 @@ import Loader from '../../components/Loader'; // Adjust the path as needed
 import Dashboard from './tabs/Dashboard';
 import Customers from './tabs/Customers';
 import Roles from './tabs/Roles';
+import TemporaryCustomers from './tabs/TemporaryCustomers';
 import { Shield, Bell, UserPlus } from 'lucide-react';
 import TabButton from '../../components/Buttons/TabButton';
 import NotificationBell from '../../components/NotificationBell';
@@ -18,6 +19,7 @@ import NotificationBell from '../../components/NotificationBell';
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', component: Dashboard },
   { id: 'customers', label: 'Customers', component: Customers },
+  { id: 'temporary-customers', label: 'Enquiry Customers', component: TemporaryCustomers },
   { id: 'roles', label: 'Roles', component: Roles },
 ];
 
@@ -73,6 +75,12 @@ function AdminContent() {
     const tabRightsMap = {
       dashboard: ['admin_view_dashboard', 'admin_control_dashboard'],
       customers: ['admin_view_customers', 'admin_control_customers'],
+      'temporary-customers': [
+        'admin_view_temporary_customers',
+        'admin_control_temporary_customers',
+        'admin_view_customers',
+        'admin_control_customers',
+      ],
       roles: ['admin_view_roles', 'admin_control_roles'],
     };
 
