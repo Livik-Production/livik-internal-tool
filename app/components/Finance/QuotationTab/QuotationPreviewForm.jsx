@@ -224,9 +224,11 @@ const QuotationPreviewForm = ({
                 </div>
 
                 <div className="space-y-0.5">
-                  <p className="text-[11px] text-[#374151] leading-tight">
-                    GSTIN/UIN : {client?.gstin || client?.gstnNumber || '33AXNPR8237L1ZR'}
-                  </p>
+                  {(client?.gstin || client?.gstnNumber) && (
+                    <p className="text-[11px] text-[#374151] leading-tight">
+                      GSTIN/UIN : {client?.gstin || client?.gstnNumber}
+                    </p>
+                  )}
                   <p className="text-[11px] text-[#374151] leading-tight">
                     State Name : {client?.state || 'Tamil Nadu'}
                   </p>

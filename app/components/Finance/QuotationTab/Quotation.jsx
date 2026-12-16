@@ -219,7 +219,8 @@ const QuotationTable = ({ onRefresh }) => {
       const quoData = await quoRes.json();
       if (Array.isArray(quoData)) setQuotationsData(quoData);
 
-      const custRes = await fetch('/api/customers');
+      // Default quotation customers are ACTIVE temporary customers only
+      const custRes = await fetch('/api/temporary-customers?status=ACTIVE');
       const custData = await custRes.json();
       if (Array.isArray(custData)) setClients(custData);
     } catch (error) {
@@ -290,8 +291,10 @@ const QuotationTable = ({ onRefresh }) => {
   const handleClientSelect = async (quotationData) => {
     setIsCreatingQuotation(true);
     try {
-      const customerId = quotationData.client?.id || quotationData.client?._id;
-      if (!customerId) throw new Error('Client ID missing from selection');
+      const selected = quotationData.client;
+      const selectedId = selected?.id || selected?._id;
+      if (!selectedId) throw new Error('Client ID missing from selection');
+      const isTemporary = selected?.quoteCustomerType === 'TEMPORARY';
 
       const quotationNumber =
         editingQuotation?.quotationNumber || getNextQuotationNumber();
@@ -300,7 +303,10 @@ const QuotationTable = ({ onRefresh }) => {
         quotationNumber,
         quotationDate:
           editingQuotation?.quotationDate || new Date().toISOString(),
-        customerId,
+        customerType: isTemporary ? 'TEMPORARY' : 'COPIED',
+        ...(isTemporary
+          ? { temporaryCustomerId: selectedId }
+          : { customerId: selectedId }),
         gstPercent: quotationData.gstPercent || 0,
         discountAmount: quotationData.discountAmount || 0,
         termsAndConditions: quotationData.termsAndConditions || '',
@@ -370,8 +376,11 @@ const QuotationTable = ({ onRefresh }) => {
       date: quotation.quotationDate,
       client: {
         name: getClientName(quotation),
+        address: quotation.customer?.address,
         city: quotation.customer?.city,
         state: quotation.customer?.state,
+        pincode: quotation.customer?.pincode,
+        gstnNumber: quotation.customer?.gstnNumber,
       },
       subject: quotation.subject,
       greeting: quotation.greeting,
@@ -520,6 +529,7 @@ const QuotationTable = ({ onRefresh }) => {
                 render: (quotation) => (
                   <div className="font-medium text-gray-900">
                     {getClientName(quotation)}
+                  
                   </div>
                 ),
               },

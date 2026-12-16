@@ -467,11 +467,13 @@ const PreviewForm = ({
                 )}
 
                 <div className="mt-1">
-                  <p className="text-[12px] text-[#374151] leading-tight flex">
-                    <span className="w-20">GSTIN/UIN</span>
+                  {clientGst && (
+                    <p className="text-[12px] text-[#374151] leading-tight flex">
+                      <span className="w-20">GSTIN/UIN</span>
 
-                    <span>: {client?.gstnNumber || client?.gstin || client?.gst || '123456'}</span>
-                  </p>
+                      <span>: {clientGst}</span>
+                    </p>
+                  )}
 
                   <p className="text-[12px] text-[#374151] leading-tight flex py-1">
                     <span className="w-20">State Name</span>

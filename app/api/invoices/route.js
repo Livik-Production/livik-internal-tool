@@ -39,7 +39,7 @@ export async function POST(req) {
     console.error('POST /api/invoices error:', error);
     return NextResponse.json(
       { error: error.message ?? 'Failed to create invoice' },
-      { status: 400 }
+      { status: error.status ?? 400 }
     );
   }
 }

@@ -24,8 +24,11 @@ export default async function QuotationPage({ params }) {
     date: quotation.quotationDate,
     client: {
       name: quotation.client || quotation.customer?.name || 'Client',
+      address: quotation.customer?.address || quotation.customer?.address1 || '',
       city: quotation.customer?.city || '',
       state: quotation.customer?.state || '',
+      pincode: quotation.customer?.pincode || '',
+      gstnNumber: quotation.customer?.gstnNumber || '',
     },
     subject: quotation.subject,
     greeting: quotation.greeting,

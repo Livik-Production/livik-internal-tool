@@ -39,7 +39,7 @@ export async function PUT(req, context) {
     console.error('PUT /api/quotations/[id] error:', error);
     return NextResponse.json(
       { error: error.message ?? 'Failed to update quotation' },
-      { status: 400 }
+      { status: error.status ?? 400 }
     );
   }
 }

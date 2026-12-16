@@ -234,6 +234,10 @@ const isPublicApi =
           '/api/leave': ['hr'],
           '/api/expense': ['finance'],
           '/api/invoices': ['finance'],
+          '/api/quotations': ['finance'],
+          '/api/quotation-pdf': ['finance'],
+          // Finance picks a real customer to copy into a quotation
+          '/api/customers/search': ['admin', 'finance'],
           '/api/payments': ['finance'],
           '/api/assets': ['asset'],
           '/api/asset-assignment': ['asset'],
@@ -336,6 +340,28 @@ const isPublicApi =
               {
                 error: 'Forbidden',
                 message: 'You do not have sufficient rights for this operation',
+              },
+              { status: 403 }
+            );
+          }
+          return NextResponse.next();
+        }
+
+        // Enquiry customers: finance and admin can read them (quotations need
+        // the list). Writing, including conversion into a real customer, needs
+        // admin control rights.
+        if (pathname.startsWith('/api/temporary-customers')) {
+          const lower = rights.map((r) => r.toLowerCase());
+          const allowed =
+            req.method === 'GET'
+              ? lower.some((r) => r.includes('finance') || r.includes('admin'))
+              : lower.includes('admin_control_customers') ||
+                lower.includes('admin_control_temporary_customers');
+          if (!allowed) {
+            return NextResponse.json(
+              {
+                error: 'Forbidden',
+                message: 'You are not authorized to access this API',
               },
               { status: 403 }
             );

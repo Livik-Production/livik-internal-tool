@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import MessageAndModuleSelection from './MessageAndModuleSelection';
 import QuotationTermsModal from './QuotationTermsModal';
 import { X } from 'lucide-react';
+import { useRef } from 'react';
 import Button from '../../Buttons/Button';
 import PrimaryButton from '../../Buttons/PrimaryButton';
 import CustomModalForm from '../../CustomModalForm';
@@ -28,7 +29,14 @@ const QuotationModal = ({
   const [items, setItems] = useState([]);
   const [subTotal, setSubTotal] = useState(0);
 
-  const clientData = useMemo(() => clients, [clients]);
+  // Customer source: TEMPORARY (default) or COPIED (real customer copied as a snapshot)
+  const [mode, setMode] = useState('TEMPORARY');
+  const [copyResults, setCopyResults] = useState([]);
+  const [copyLoading, setCopyLoading] = useState(false);
+  const copyReq = useRef(0);
+
+  const tempClients = useMemo(() => clients, [clients]);
+  const clientData = mode === 'COPIED' ? copyResults : tempClients;
 
   const getClientId = useCallback((client) => client?.id || client?._id, []);
 
@@ -74,7 +82,8 @@ const QuotationModal = ({
   useEffect(() => {
     if (isOpen) {
       setSearchTerm('');
-      setDisplayClients(clientData);
+      setDisplayClients(tempClients);
+      if (!initialData) setMode('TEMPORARY');
 
       if (initialData) {
         const targetCustomerId =
@@ -84,7 +93,10 @@ const QuotationModal = ({
           (typeof initialData.client === 'string' ? initialData.client : null) ||
           '';
 
-        const clientToSelect = clientData.find((c) => {
+        const initType =
+          initialData.customerType === 'TEMPORARY' ? 'TEMPORARY' : 'COPIED';
+        setMode(initType);
+        const clientToSelect = (initType === 'TEMPORARY' ? tempClients : []).find((c) => {
           const cId = getClientId(c);
           if (
             targetCustomerId &&
@@ -101,7 +113,28 @@ const QuotationModal = ({
           );
         });
 
-        setSelectedClient(clientToSelect || initialData.customer || null);
+        // Converted/unavailable enquiry customers and copied customers fall
+        // back to the quotation's own frozen snapshot.
+        const fallback = initialData.customer
+          ? {
+              ...initialData.customer,
+              id: initialData.customerType === 'TEMPORARY'
+                ? initialData.temporaryCustomerId
+                : initialData.customerId || initialData.customer.id,
+            }
+          : null;
+        // A duplicate is a new quotation, so it can't reuse an enquiry customer
+        // that is no longer active. Ask for the converted customer instead.
+        const isStaleDuplicate =
+          !initialData.id && initType === 'TEMPORARY' && !clientToSelect;
+        const picked = isStaleDuplicate ? null : clientToSelect || fallback;
+        if (isStaleDuplicate) {
+          setMode('COPIED');
+          setSearchTerm(initialData.customer?.name || '');
+        }
+        setSelectedClient(
+          picked ? { ...picked, quoteCustomerType: initType } : null
+        );
         setSubject(initialData.subject || '');
         setGreeting(initialData.greeting || '');
 
@@ -126,11 +159,11 @@ const QuotationModal = ({
         setShowTermsModal(false);
       }
     }
-  }, [isOpen, clientData, initialData, getClientId, getClientName]);
+  }, [isOpen, tempClients, initialData, getClientId, getClientName]);
 
   // Filter clients
   useEffect(() => {
-    if (!searchTerm.trim()) {
+    if (mode === 'COPIED' || !searchTerm.trim()) {
       setDisplayClients(clientData);
       return;
     }
@@ -146,25 +179,59 @@ const QuotationModal = ({
           ''
         ).toLowerCase();
         const mobile = (client.mobile || '').toLowerCase();
+        const contact = (client.contactPerson || '').toLowerCase();
+        const addr = (client.address || '').toLowerCase();
         const email = (client.email || '').toLowerCase();
         return (
           name.includes(lowered) ||
           city.includes(lowered) ||
           gst.includes(lowered) ||
           mobile.includes(lowered) ||
+          contact.includes(lowered) ||
+          addr.includes(lowered) ||
           email.includes(lowered)
         );
       })
     );
-  }, [searchTerm, clientData, getClientName]);
+  }, [searchTerm, clientData, getClientName, mode]);
+
+  // Copy mode: search real customers by name / mobile on the server
+  useEffect(() => {
+    if (!isOpen || mode !== 'COPIED') return;
+    const reqId = ++copyReq.current;
+    setCopyLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/customers/search?q=${encodeURIComponent(searchTerm.trim())}`
+        );
+        const data = res.ok ? await res.json() : [];
+        if (reqId === copyReq.current) setCopyResults(Array.isArray(data) ? data : []);
+      } catch {
+        if (reqId === copyReq.current) setCopyResults([]);
+      } finally {
+        if (reqId === copyReq.current) setCopyLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [isOpen, mode, searchTerm]);
+
+  const handleModeChange = (next) => {
+    if (next === mode) return;
+    setMode(next);
+    setSearchTerm('');
+    setSelectedClient(null);
+  };
 
   const handleToggleSelectClient = useCallback(
     (client) => {
       setSelectedClient((prev) =>
-        getClientId(prev) === getClientId(client) ? null : client
+        getClientId(prev) === getClientId(client)
+          ? null
+          : { ...client, quoteCustomerType: mode }
       );
     },
-    [getClientId]
+    [getClientId, mode]
   );
 
   const handleNext = useCallback(() => {
@@ -217,14 +284,32 @@ const QuotationModal = ({
   const modalContent = (
     <div className="flex flex-col h-full">
       <div className="px-6 py-4 border-b border-gray-100 flex-shrink-0 bg-white shadow-sm z-10 flex items-center justify-between">
-        <span className="text-sm font-semibold text-gray-900">
-          Select Client
-        </span>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex gap-1 p-1 rounded-xl border border-gray-200 bg-gray-50 text-sm font-semibold">
+            {[
+              ['TEMPORARY', 'Enquiry Customer'],
+              ['COPIED', 'Copy Existing Customer'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleModeChange(key)}
+                className={`px-3 py-1.5 rounded-lg transition-all ${
+                  mode === key
+                    ? 'bg-[#004475] text-white shadow'
+                    : 'bg-transparent text-gray-700 hover:bg-[#e7f0fa] hover:text-[#173469]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="w-full max-w-sm ml-4">
           <div className="relative">
             <input
               type="text"
-              placeholder="Search clients by name, city, GST, mobile, or email..."
+              placeholder={mode === 'COPIED' ? 'Search existing customers by name or mobile...' : 'Search enquiry customers by name or mobile...'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:border-blue-500 outline-none pr-8"
@@ -282,19 +367,22 @@ const QuotationModal = ({
 
                   <div className="min-w-0 w-1/4 px-2 border-l border-gray-100 text-center">
                     <div className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
-                      City
+                      {mode === 'COPIED' ? 'City' : 'Contact Person'}
                     </div>
                     <div className="font-bold text-sm text-gray-700 truncate">
-                      {client.city || '—'}
+                      {(mode === 'COPIED' ? client.city : client.contactPerson) || '—'}
                     </div>
                   </div>
 
                   <div className="min-w-0 w-1/4 px-2 border-l border-gray-100 text-center">
                     <div className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
-                      Email
+                      Address
                     </div>
-                    <div className="font-bold text-[13px] text-gray-700 truncate lowercase">
-                      {client.email || '—'}
+                    <div
+                      className="font-bold text-[13px] text-gray-700 truncate"
+                      title={client.address || client.address1}
+                    >
+                      {client.address || client.address1 || '—'}
                     </div>
                   </div>
 
@@ -313,7 +401,13 @@ const QuotationModal = ({
         ) : (
           <div className="text-center py-20 bg-white border border-gray-100">
             <p className="text-base font-bold text-gray-900">
-              {searchTerm ? 'No clients found' : 'No clients available'}
+              {copyLoading && mode === 'COPIED'
+                ? 'Searching...'
+                : searchTerm
+                  ? 'No customers found'
+                  : mode === 'COPIED'
+                    ? 'No existing customers available'
+                    : 'No enquiry customers available. Create one in Admin Panel → Enquiry Customers.'}
             </p>
           </div>
         )}
@@ -329,13 +423,20 @@ const QuotationModal = ({
         <CustomModalForm
           open={isOpen && !showModuleModal && !showTermsModal}
           onClose={handleCloseFlow}
-          title="Step 1: Select Client"
+          title="Step 1: Select Customer"
           widthClass="max-w-6xl"
           disableOutsideClick={true}
           footer={
             <div className="flex items-center justify-between w-full">
               <span className="text-sm text-gray-500">
-                {displayClients.length} clients
+                {displayClients.length} customers
+                {selectedClient?.quoteCustomerType && (
+                  <span className="ml-3 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+                    {selectedClient.quoteCustomerType === 'TEMPORARY'
+                      ? 'Enquiry Customer'
+                      : 'Copied from Existing Customer'}
+                  </span>
+                )}
               </span>
               <PrimaryButton
                 disabled={!selectedClient}
